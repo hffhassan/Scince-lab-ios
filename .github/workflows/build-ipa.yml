@@ -1,0 +1,25 @@
+name: Build Unsigned IPA
+on: [push, workflow_dispatch]
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npx cap sync ios
+      - name: Build Xcode Project
+        run: |
+          cd ios/App
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO build
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -r ios/App/build/Release-iphoneos/App.app Payload/
+          zip -r ScienceLab.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ScienceLab-IPA
+          path: ScienceLab.ipa
